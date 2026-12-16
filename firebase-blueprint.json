@@ -1,0 +1,744 @@
+{
+  "entities": {
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Administrator membership marker document.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "grantedBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "grantedBy", "createdAt"]
+    },
+    "StaffRole": {
+      "title": "StaffRole",
+      "description": "Non-PII staff and patient portal role and operational status record used for RBAC.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "role": {
+          "type": "string",
+          "enum": [
+            "admin", "super_admin", "clinic_admin", "doctor", "receptionist", "nurse",
+            "lab_admin", "lab_technician", "pathologist", "imaging_admin",
+            "radiology_technician", "radiologist", "physiotherapist", "pharmacist", "patient"
+          ]
+        },
+        "roles": { "type": "array", "description": "Optional multi-role assignment list (max 8)" },
+        "customRoleIds": { "type": "array", "description": "Optional assigned custom role document IDs (max 8)" },
+        "organizationId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]*$" },
+        "organizationIds": { "type": "array", "description": "Optional associated organisation IDs (max 10)" },
+        "specialization": { "type": "string", "maxLength": 100 },
+        "department": { "type": "string", "maxLength": 100 },
+        "qualification": { "type": "string", "maxLength": 100 },
+        "registrationNumber": { "type": "string", "maxLength": 64 },
+        "patientId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]*$" },
+        "active": { "type": "boolean" },
+        "loginId": { "type": "string", "maxLength": 40, "pattern": "^[a-z0-9._\\-]*$" },
+        "authMethod": { "type": "string", "enum": ["password", "google", "directory"] },
+        "dailyAppointmentLimit": { "type": "number" },
+        "consultationFee": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "role", "specialization", "department", "active", "createdAt", "updatedAt"]
+    },
+    "StaffPrivate": {
+      "title": "StaffPrivate",
+      "description": "Isolated staff PII document (email, phone, license) restricted to owner or admin.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "maxLength": 160 },
+        "mobile": { "type": "string", "maxLength": 24 },
+        "licenseNumber": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "mobile", "licenseNumber", "updatedAt"]
+    },
+    "Organization": {
+      "title": "Organization",
+      "description": "Multi-organisation record for clinics, pathology laboratories, imaging centres, physiotherapy centres, and pharmacies.",
+      "type": "object",
+      "properties": {
+        "orgCode": { "type": "string", "minLength": 2, "maxLength": 24, "pattern": "^[A-Z0-9\\-]+$" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "type": { "type": "string", "enum": ["clinic", "pathology_lab", "imaging_centre", "physiotherapy_centre", "pharmacy"] },
+        "logoUrl": { "type": "string", "maxLength": 300 },
+        "registrationNumber": { "type": "string", "maxLength": 64 },
+        "address": { "type": "string", "maxLength": 240 },
+        "phone": { "type": "string", "maxLength": 24 },
+        "email": { "type": "string", "maxLength": 160 },
+        "operatingHours": { "type": "string", "maxLength": 120 },
+        "services": { "type": "array", "description": "Up to 40 offered service items with pricing and turnaround" },
+        "active": { "type": "boolean" },
+        "isDefault": { "type": "boolean" },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["orgCode", "name", "type", "address", "phone", "email", "operatingHours", "services", "active", "createdBy", "createdAt", "updatedAt"]
+    },
+    "CustomRole": {
+      "title": "CustomRole",
+      "description": "Admin-defined custom role extending a base role with granular module x action permissions.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "description": { "type": "string", "maxLength": 240 },
+        "baseRole": {
+          "type": "string",
+          "enum": [
+            "admin", "super_admin", "clinic_admin", "doctor", "receptionist", "nurse",
+            "lab_admin", "lab_technician", "pathologist", "imaging_admin",
+            "radiology_technician", "radiologist", "physiotherapist", "pharmacist", "patient"
+          ]
+        },
+        "permissions": { "type": "object", "description": "Module to allowed actions permission matrix" },
+        "active": { "type": "boolean" },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "description", "baseRole", "permissions", "active", "createdBy", "createdAt", "updatedAt"]
+    },
+    "ClinicSettings": {
+      "title": "ClinicSettings",
+      "description": "Clinic operational, scheduling, billing, and communication configuration.",
+      "type": "object",
+      "properties": {
+        "clinicName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "clinicCode": { "type": "string", "minLength": 2, "maxLength": 16, "pattern": "^[A-Z0-9_\\-]+$" },
+        "uhidPrefix": { "type": "string", "minLength": 2, "maxLength": 12, "pattern": "^[A-Z0-9]+$" },
+        "address": { "type": "string", "maxLength": 240 },
+        "phone": { "type": "string", "maxLength": 24 },
+        "email": { "type": "string", "maxLength": 160 },
+        "whatsappEnabled": { "type": "boolean" },
+        "smsEnabled": { "type": "boolean" },
+        "emailEnabled": { "type": "boolean" },
+        "autoDispatchOnFinalize": { "type": "boolean" },
+        "senderLabel": { "type": "string", "maxLength": 64 },
+        "defaultDailyAppointmentLimit": { "type": "number" },
+        "avgConsultationMinutes": { "type": "number" },
+        "defaultConsultationFee": { "type": "number" },
+        "autoConfirmAppointments": { "type": "boolean" },
+        "autoGenerateInvoiceOnCheckout": { "type": "boolean" },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["clinicName", "clinicCode", "uhidPrefix", "address", "phone", "email", "whatsappEnabled", "smsEnabled", "emailEnabled", "autoDispatchOnFinalize", "senderLabel", "updatedBy", "updatedAt"]
+    },
+    "Patient": {
+      "title": "Patient",
+      "description": "Operational patient demographic record with unique UHID, extended clinical profile, and optional portal access.",
+      "type": "object",
+      "properties": {
+        "uhid": { "type": "string", "minLength": 4, "maxLength": 32, "pattern": "^[A-Z0-9\\-]+$" },
+        "fullName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "mobile": { "type": "string", "minLength": 0, "maxLength": 20, "pattern": "^[0-9+\\-().\\s]*$" },
+        "age": { "type": "number" },
+        "gender": { "type": "string", "enum": ["Male", "Female", "Other"] },
+        "registrationDate": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "lastVisitDate": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "assignedDoctorId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "assignedDoctorName": { "type": "string", "maxLength": 100 },
+        "registeredBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "status": { "type": "string", "enum": ["active", "inactive"] },
+        "organizationId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]*$" },
+        "email": { "type": "string", "maxLength": 160 },
+        "bloodGroup": { "type": "string", "maxLength": 12 },
+        "allergies": { "type": "array", "description": "Up to 20 patient allergies" },
+        "chronicConditions": { "type": "array", "description": "Up to 20 chronic conditions" },
+        "emergencyContact": { "type": "string", "maxLength": 120 },
+        "portalUserId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]*$" },
+        "portalLoginId": { "type": "string", "maxLength": 40, "pattern": "^[a-z0-9._\\-]*$" },
+        "communicationPrefs": { "type": "object", "description": "Patient notification preferences" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uhid", "fullName", "mobile", "age", "gender", "registrationDate", "lastVisitDate", "assignedDoctorId", "assignedDoctorName", "registeredBy", "status", "createdAt", "updatedAt"]
+    },
+    "Prescription": {
+      "title": "Prescription",
+      "description": "Restricted clinical prescription record accessible to Admins, Doctors, and own finalized copies for Patients.",
+      "type": "object",
+      "properties": {
+        "rxNumber": { "type": "string", "minLength": 4, "maxLength": 32, "pattern": "^[A-Z0-9\\-]+$" },
+        "patientId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "patientUhid": { "type": "string", "minLength": 4, "maxLength": 32, "pattern": "^[A-Z0-9\\-]+$" },
+        "patientName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "doctorId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "doctorName": { "type": "string", "maxLength": 100 },
+        "status": { "type": "string", "enum": ["draft", "finalized"] },
+        "visitDate": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "chiefComplaint": { "type": "string", "maxLength": 300 },
+        "diagnosis": { "type": "string", "maxLength": 300 },
+        "clinicalNotes": { "type": "string", "maxLength": 1500 },
+        "medicines": { "type": "array", "description": "Up to 20 prescribed medicine entries" },
+        "labTests": { "type": "array", "description": "Up to 15 ordered laboratory test names" },
+        "imagingTests": { "type": "array", "description": "Up to 10 ordered imaging investigation names" },
+        "procedures": { "type": "array", "description": "Up to 10 ordered procedure names" },
+        "referralDepartment": { "type": "string", "maxLength": 100 },
+        "referralDoctor": { "type": "string", "maxLength": 120 },
+        "referralDoctorId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]*$" },
+        "referralNotes": { "type": "string", "maxLength": 300 },
+        "referralAppointmentId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]*$" },
+        "referralAppointmentToken": { "type": "string", "maxLength": 32, "pattern": "^[A-Z0-9\\-]*$" },
+        "appointmentId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]*$" },
+        "appointmentToken": { "type": "string", "maxLength": 32, "pattern": "^[A-Z0-9\\-]*$" },
+        "followUpDate": { "type": "string", "maxLength": 10 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["rxNumber", "patientId", "patientUhid", "patientName", "doctorId", "doctorName", "status", "visitDate", "chiefComplaint", "diagnosis", "clinicalNotes", "medicines", "labTests", "imagingTests", "procedures", "followUpDate", "createdAt", "updatedAt"]
+    },
+    "PrescriptionDispatch": {
+      "title": "PrescriptionDispatch",
+      "description": "Operational prescription dispatch and sharing tracking without clinical details.",
+      "type": "object",
+      "properties": {
+        "prescriptionId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "rxNumber": { "type": "string", "minLength": 4, "maxLength": 32, "pattern": "^[A-Z0-9\\-]+$" },
+        "patientId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "patientUhid": { "type": "string", "minLength": 1, "maxLength": 32, "pattern": "^[A-Z0-9\\-]+$" },
+        "patientName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "patientMobile": { "type": "string", "maxLength": 20 },
+        "doctorId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "doctorName": { "type": "string", "maxLength": 100 },
+        "visitDate": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "dispatchStatus": { "type": "string", "enum": ["pending", "ready", "shared", "delivered"] },
+        "channel": { "type": "string", "enum": ["none", "whatsapp", "sms", "email", "print"] },
+        "sharedCount": { "type": "number" },
+        "sharedBy": { "type": "string", "maxLength": 128 },
+        "sharedDate": { "type": "string", "maxLength": 10 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["prescriptionId", "rxNumber", "patientId", "patientUhid", "patientName", "patientMobile", "doctorId", "doctorName", "visitDate", "dispatchStatus", "channel", "sharedCount", "sharedBy", "sharedDate", "createdAt", "updatedAt"]
+    },
+    "MasterMedicine": {
+      "title": "MasterMedicine",
+      "description": "Formulary medicine master record.",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string", "minLength": 2, "maxLength": 32, "pattern": "^[A-Z0-9\\-]+$" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "genericName": { "type": "string", "maxLength": 120 },
+        "form": { "type": "string", "maxLength": 48 },
+        "strength": { "type": "string", "maxLength": 48 },
+        "category": { "type": "string", "maxLength": 64 },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["code", "name", "genericName", "form", "strength", "category", "active", "createdAt", "updatedAt"]
+    },
+    "MasterLabTest": {
+      "title": "MasterLabTest",
+      "description": "Laboratory investigation master record supporting individual tests, panels, packages, structured parameters, reference ranges, and critical thresholds.",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string", "minLength": 2, "maxLength": 32, "pattern": "^[A-Z0-9\\-]+$" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "category": { "type": "string", "maxLength": 64 },
+        "sampleType": { "type": "string", "maxLength": 64 },
+        "turnaroundHours": { "type": "number" },
+        "active": { "type": "boolean" },
+        "description": { "type": "string", "maxLength": 300 },
+        "collectionInstructions": { "type": "string", "maxLength": 240 },
+        "testKind": { "type": "string", "enum": ["individual", "panel", "package"] },
+        "includedTestCodes": { "type": "array", "description": "Included test codes for panels or packages" },
+        "price": { "type": "number" },
+        "organizationId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]*$" },
+        "parameters": { "type": "array", "description": "Up to 35 structured lab parameter definitions" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["code", "name", "category", "sampleType", "turnaroundHours", "active", "createdAt", "updatedAt"]
+    },
+    "MasterImaging": {
+      "title": "MasterImaging",
+      "description": "Imaging investigation master record with modality, contrast protocol, preparation instructions, turnaround, and pricing.",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string", "minLength": 2, "maxLength": 32, "pattern": "^[A-Z0-9\\-]+$" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "modality": { "type": "string", "maxLength": 48 },
+        "bodyPart": { "type": "string", "maxLength": 64 },
+        "active": { "type": "boolean" },
+        "description": { "type": "string", "maxLength": 300 },
+        "contrastRequired": { "type": "boolean" },
+        "preparationInstructions": { "type": "string", "maxLength": 240 },
+        "turnaroundHours": { "type": "number" },
+        "price": { "type": "number" },
+        "organizationId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]*$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["code", "name", "modality", "bodyPart", "active", "createdAt", "updatedAt"]
+    },
+    "MasterProcedure": {
+      "title": "MasterProcedure",
+      "description": "Clinical procedure master record.",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string", "minLength": 2, "maxLength": 32, "pattern": "^[A-Z0-9\\-]+$" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "department": { "type": "string", "maxLength": 64 },
+        "durationMinutes": { "type": "number" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["code", "name", "department", "durationMinutes", "active", "createdAt", "updatedAt"]
+    },
+    "InvestigationOrder": {
+      "title": "InvestigationOrder",
+      "description": "Multi-investigation laboratory and imaging order routed to a diagnostic centre with 13-state lifecycle tracking.",
+      "type": "object",
+      "properties": {
+        "orderNumber": { "type": "string", "minLength": 4, "maxLength": 32, "pattern": "^[A-Z0-9\\-]+$" },
+        "patientId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "patientUhid": { "type": "string", "minLength": 1, "maxLength": 32, "pattern": "^[A-Z0-9\\-]+$" },
+        "patientName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "patientAge": { "type": "number" },
+        "patientGender": { "type": "string", "enum": ["Male", "Female", "Other"] },
+        "patientMobile": { "type": "string", "maxLength": 20 },
+        "referringDoctorId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "referringDoctorName": { "type": "string", "maxLength": 100 },
+        "sourceOrganizationId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "sourceOrganizationName": { "type": "string", "maxLength": 120 },
+        "targetOrganizationId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "targetOrganizationName": { "type": "string", "maxLength": 120 },
+        "consultationId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]*$" },
+        "rxNumber": { "type": "string", "maxLength": 32, "pattern": "^[A-Z0-9\\-]*$" },
+        "appointmentId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]*$" },
+        "category": { "type": "string", "enum": ["lab", "imaging", "mixed"] },
+        "priority": { "type": "string", "enum": ["routine", "urgent", "emergency"] },
+        "clinicalIndication": { "type": "string", "maxLength": 300 },
+        "relevantHistory": { "type": "string", "maxLength": 400 },
+        "specialInstructions": { "type": "string", "maxLength": 300 },
+        "orderDate": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "expectedCompletionDate": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "status": {
+          "type": "string",
+          "enum": [
+            "ordered", "accepted", "scheduled", "sample_collected", "sample_received",
+            "processing", "draft_report", "pending_verification", "verified",
+            "published", "synced", "reviewed", "recollection_required", "cancelled"
+          ]
+        },
+        "items": { "type": "array", "description": "Up to 25 ordered laboratory or imaging investigations" },
+        "statusHistory": { "type": "array", "description": "Up to 30 lifecycle transition audit entries" },
+        "billId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]*$" },
+        "billNumber": { "type": "string", "maxLength": 32, "pattern": "^[A-Z0-9\\-]*$" },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "orderNumber", "patientId", "patientUhid", "patientName", "patientAge", "patientGender",
+        "patientMobile", "referringDoctorId", "referringDoctorName", "sourceOrganizationId",
+        "sourceOrganizationName", "targetOrganizationId", "targetOrganizationName",
+        "category", "priority", "clinicalIndication", "relevantHistory", "specialInstructions",
+        "orderDate", "expectedCompletionDate", "status", "items", "statusHistory",
+        "createdBy", "createdAt", "updatedAt"
+      ]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Append-only operational and clinical audit log.",
+      "type": "object",
+      "properties": {
+        "actorId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "actorName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "actorRole": {
+          "type": "string",
+          "enum": [
+            "admin", "super_admin", "clinic_admin", "doctor", "receptionist", "nurse",
+            "lab_admin", "lab_technician", "pathologist", "imaging_admin",
+            "radiology_technician", "radiologist", "physiotherapist", "pharmacist", "patient"
+          ]
+        },
+        "action": { "type": "string", "minLength": 2, "maxLength": 64 },
+        "resourceType": { "type": "string", "minLength": 2, "maxLength": 64 },
+        "resourceId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "summary": { "type": "string", "minLength": 2, "maxLength": 280 },
+        "eventDate": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["actorId", "actorName", "actorRole", "action", "resourceType", "resourceId", "summary", "eventDate", "createdAt"]
+    },
+    "DocumentTemplate": {
+      "title": "DocumentTemplate",
+      "description": "Admin-configurable print & PDF layout format for Prescriptions and Clinic Bills.",
+      "type": "object",
+      "properties": {
+        "templateType": { "type": "string", "enum": ["prescription", "bill"] },
+        "preset": { "type": "string", "enum": ["classic-stripe", "modern-header", "executive-bordered", "compact-receipt", "custom-letterhead"] },
+        "paperSize": { "type": "string", "enum": ["A4", "A5"] },
+        "primaryColor": { "type": "string", "minLength": 7, "maxLength": 7, "pattern": "^#[0-9a-fA-F]{6}$" },
+        "accentColor": { "type": "string", "minLength": 7, "maxLength": 7, "pattern": "^#[0-9a-fA-F]{6}$" },
+        "headerTitle": { "type": "string", "maxLength": 120 },
+        "headerSubtitle": { "type": "string", "maxLength": 160 },
+        "footerPrimaryLabel": { "type": "string", "maxLength": 180 },
+        "footerSecondaryLabel": { "type": "string", "maxLength": 180 },
+        "appointmentCallout": { "type": "string", "maxLength": 160 },
+        "termsText": { "type": "string", "maxLength": 400 },
+        "currencySymbol": { "type": "string", "maxLength": 8 },
+        "taxLabel": { "type": "string", "maxLength": 24 },
+        "defaultTaxPercent": { "type": "number" },
+        "billPrefix": { "type": "string", "minLength": 2, "maxLength": 12, "pattern": "^[A-Z0-9\\-]+$" },
+        "marginTopMm": { "type": "number" },
+        "marginBottomMm": { "type": "number" },
+        "marginLeftMm": { "type": "number" },
+        "marginRightMm": { "type": "number" },
+        "backgroundOpacity": { "type": "number" },
+        "hasUploadedBackground": { "type": "boolean" },
+        "hasUploadedLogo": { "type": "boolean" },
+        "showLeftStripe": { "type": "boolean" },
+        "showEmblem": { "type": "boolean" },
+        "showWatermark": { "type": "boolean" },
+        "showRegNo": { "type": "boolean" },
+        "showComplaintDiagnosis": { "type": "boolean" },
+        "showFollowUp": { "type": "boolean" },
+        "showSignature": { "type": "boolean" },
+        "showFooterBand": { "type": "boolean" },
+        "showPaidStamp": { "type": "boolean" },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "templateType", "preset", "paperSize", "primaryColor", "accentColor",
+        "headerTitle", "headerSubtitle", "footerPrimaryLabel", "footerSecondaryLabel",
+        "appointmentCallout", "termsText", "currencySymbol", "taxLabel", "defaultTaxPercent",
+        "billPrefix", "marginTopMm", "marginBottomMm", "marginLeftMm", "marginRightMm",
+        "backgroundOpacity", "hasUploadedBackground", "hasUploadedLogo",
+        "showLeftStripe", "showEmblem", "showWatermark", "showRegNo",
+        "showComplaintDiagnosis", "showFollowUp", "showSignature", "showFooterBand",
+        "showPaidStamp", "updatedBy", "updatedAt"
+      ]
+    },
+    "Bill": {
+      "title": "Bill",
+      "description": "Operational clinic billing, partial payment, discount, and refund invoice record (non-clinical).",
+      "type": "object",
+      "properties": {
+        "billNumber": { "type": "string", "minLength": 4, "maxLength": 32, "pattern": "^[A-Z0-9\\-]+$" },
+        "patientId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "patientUhid": { "type": "string", "minLength": 4, "maxLength": 32, "pattern": "^[A-Z0-9\\-]+$" },
+        "patientName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "patientMobile": { "type": "string", "maxLength": 20 },
+        "doctorName": { "type": "string", "maxLength": 100 },
+        "billDate": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "items": { "type": "array", "description": "Up to 60 itemized billing lines" },
+        "subtotal": { "type": "number" },
+        "discountAmount": { "type": "number" },
+        "discountReason": { "type": "string", "maxLength": 120 },
+        "taxPercent": { "type": "number" },
+        "taxAmount": { "type": "number" },
+        "grandTotal": { "type": "number" },
+        "amountPaid": { "type": "number" },
+        "balanceDue": { "type": "number" },
+        "paymentMethod": { "type": "string", "enum": ["cash", "upi", "card", "insurance", "bank"] },
+        "paymentStatus": { "type": "string", "enum": ["draft", "paid", "pending", "partial", "refunded"] },
+        "paymentReference": { "type": "string", "maxLength": 64 },
+        "refundAmount": { "type": "number" },
+        "refundReason": { "type": "string", "maxLength": 200 },
+        "refundDate": { "type": "string", "maxLength": 10 },
+        "refundMethod": { "type": "string", "enum": ["cash", "upi", "card", "insurance", "bank"] },
+        "notes": { "type": "string", "maxLength": 300 },
+        "prescriptionId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]*$" },
+        "rxNumber": { "type": "string", "maxLength": 32, "pattern": "^[A-Z0-9\\-]*$" },
+        "appointmentId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]*$" },
+        "appointmentToken": { "type": "string", "maxLength": 32, "pattern": "^[A-Z0-9\\-]*$" },
+        "autoGenerated": { "type": "boolean" },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "billNumber", "patientId", "patientUhid", "patientName", "patientMobile",
+        "doctorName", "billDate", "items", "subtotal", "discountAmount", "taxPercent",
+        "taxAmount", "grandTotal", "paymentMethod", "paymentStatus", "notes",
+        "createdBy", "createdAt", "updatedAt"
+      ]
+    },
+    "ItemPrice": {
+      "title": "ItemPrice",
+      "description": "Saved default unit price per billable item (medicine, lab test, imaging, procedure, consultation) for automatic billing reuse.",
+      "type": "object",
+      "properties": {
+        "itemKey": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-z0-9_\\-]+$" },
+        "canonicalName": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "category": { "type": "string", "enum": ["consultation", "medicine", "lab", "imaging", "procedure", "service"] },
+        "unitPrice": { "type": "number" },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["itemKey", "canonicalName", "category", "unitPrice", "updatedBy", "updatedAt"]
+    },
+    "Appointment": {
+      "title": "Appointment",
+      "description": "Scheduled clinic appointment linking patient, physician, priority, recurrence, wait-time, check-in/out, confirmation, and billing.",
+      "type": "object",
+      "properties": {
+        "tokenNumber": { "type": "string", "minLength": 2, "maxLength": 32, "pattern": "^[A-Z0-9\\-]+$" },
+        "patientId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "patientUhid": { "type": "string", "minLength": 1, "maxLength": 32, "pattern": "^[A-Z0-9\\-]+$" },
+        "patientName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "patientMobile": { "type": "string", "maxLength": 20 },
+        "doctorId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "doctorName": { "type": "string", "maxLength": 100 },
+        "department": { "type": "string", "maxLength": 100 },
+        "appointmentDate": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "timeSlot": { "type": "string", "maxLength": 32 },
+        "visitType": { "type": "string", "enum": ["OPD", "Follow-up", "Consultation", "Procedure", "Review", "Referral", "Walk-in", "Emergency"] },
+        "status": { "type": "string", "enum": ["waitlisted", "scheduled", "checked-in", "in-consultation", "completed", "cancelled"] },
+        "priority": { "type": "string", "enum": ["normal", "urgent", "emergency"] },
+        "isWalkIn": { "type": "boolean" },
+        "checkedInAt": { "type": "string", "maxLength": 32 },
+        "consultStartedAt": { "type": "string", "maxLength": 32 },
+        "checkedOutAt": { "type": "string", "maxLength": 32 },
+        "estimatedWaitMinutes": { "type": "number" },
+        "confirmationStatus": { "type": "string", "enum": ["pending", "confirmed"] },
+        "confirmationChannel": { "type": "string", "enum": ["none", "whatsapp", "sms", "email", "print"] },
+        "confirmedAt": { "type": "string", "maxLength": 32 },
+        "recurrenceRule": { "type": "string", "enum": ["none", "daily", "weekly", "biweekly", "monthly"] },
+        "recurrenceSeriesId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]*$" },
+        "billId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]*$" },
+        "billNumber": { "type": "string", "maxLength": 32, "pattern": "^[A-Z0-9\\-]*$" },
+        "reason": { "type": "string", "maxLength": 300 },
+        "prescriptionId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]*$" },
+        "rxNumber": { "type": "string", "maxLength": 32, "pattern": "^[A-Z0-9\\-]*$" },
+        "referredByName": { "type": "string", "maxLength": 100 },
+        "referredFromRx": { "type": "string", "maxLength": 32, "pattern": "^[A-Z0-9\\-]*$" },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "tokenNumber", "patientId", "patientUhid", "patientName", "patientMobile",
+        "doctorId", "doctorName", "department", "appointmentDate", "timeSlot",
+        "visitType", "status", "reason", "prescriptionId", "rxNumber",
+        "createdBy", "createdAt", "updatedAt"
+      ]
+    },
+    "ScheduleBlock": {
+      "title": "ScheduleBlock",
+      "description": "Doctor leave period or clinic-wide holiday preventing standard appointment bookings.",
+      "type": "object",
+      "properties": {
+        "blockType": { "type": "string", "enum": ["doctor-leave", "clinic-holiday"] },
+        "doctorId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]*$" },
+        "doctorName": { "type": "string", "maxLength": 100 },
+        "startDate": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "endDate": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "notes": { "type": "string", "maxLength": 300 },
+        "active": { "type": "boolean" },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["blockType", "doctorId", "doctorName", "startDate", "endDate", "title", "notes", "active", "createdBy", "createdAt", "updatedAt"]
+    },
+    "LabSample": {
+      "title": "LabSample",
+      "description": "Laboratory specimen collection, Code128 barcode and QR custody chain, QC acceptance/rejection, and recollection record.",
+      "type": "object",
+      "properties": {
+        "sampleCode": { "type": "string", "minLength": 4, "maxLength": 32, "pattern": "^[A-Z0-9\\-]+$" },
+        "barcodeValue": { "type": "string", "minLength": 4, "maxLength": 32, "pattern": "^[A-Z0-9\\-]+$" },
+        "qrPayload": { "type": "string", "minLength": 4, "maxLength": 400 },
+        "orderId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orderNumber": { "type": "string", "minLength": 4, "maxLength": 32, "pattern": "^[A-Z0-9\\-]+$" },
+        "patientId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "patientUhid": { "type": "string", "minLength": 1, "maxLength": 32, "pattern": "^[A-Z0-9\\-]+$" },
+        "patientName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "patientAge": { "type": "number" },
+        "patientGender": { "type": "string", "enum": ["Male", "Female", "Other"] },
+        "organizationId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "organizationName": { "type": "string", "maxLength": 120 },
+        "sampleType": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "collectionInstructions": { "type": "string", "maxLength": 240 },
+        "testNames": { "type": "array", "description": "Up to 25 ordered laboratory test names on this specimen" },
+        "status": {
+          "type": "string",
+          "enum": [
+            "pending_collection", "collected", "received", "accepted",
+            "rejected", "recollection_requested", "in_testing", "completed"
+          ]
+        },
+        "collectedAt": { "type": "string", "maxLength": 40 },
+        "collectedById": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]*$" },
+        "collectedByName": { "type": "string", "maxLength": 100 },
+        "receivedAt": { "type": "string", "maxLength": 40 },
+        "receivedById": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]*$" },
+        "receivedByName": { "type": "string", "maxLength": 100 },
+        "acceptedAt": { "type": "string", "maxLength": 40 },
+        "acceptedByName": { "type": "string", "maxLength": 100 },
+        "rejectionReason": { "type": "string", "maxLength": 240 },
+        "parentSampleId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]*$" },
+        "history": { "type": "array", "description": "Up to 25 chain-of-custody entries" },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "sampleCode", "barcodeValue", "qrPayload", "orderId", "orderNumber",
+        "patientId", "patientUhid", "patientName", "patientAge", "patientGender",
+        "organizationId", "organizationName", "sampleType", "collectionInstructions",
+        "testNames", "status", "collectedAt", "collectedById", "collectedByName",
+        "receivedAt", "receivedById", "receivedByName", "acceptedAt", "acceptedByName",
+        "rejectionReason", "parentSampleId", "history", "createdBy", "createdAt", "updatedAt"
+      ]
+    },
+    "LabReport": {
+      "title": "LabReport",
+      "description": "Structured laboratory result sheet with calibrated reference ranges, critical value flags, draft/verification workflow, and pathologist digital sign-off.",
+      "type": "object",
+      "properties": {
+        "reportNumber": { "type": "string", "minLength": 4, "maxLength": 32, "pattern": "^[A-Z0-9\\-]+$" },
+        "orderId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orderNumber": { "type": "string", "minLength": 4, "maxLength": 32, "pattern": "^[A-Z0-9\\-]+$" },
+        "sampleId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]*$" },
+        "sampleCode": { "type": "string", "maxLength": 32, "pattern": "^[A-Z0-9\\-]*$" },
+        "patientId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "patientUhid": { "type": "string", "minLength": 1, "maxLength": 32, "pattern": "^[A-Z0-9\\-]+$" },
+        "patientName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "patientAge": { "type": "number" },
+        "patientGender": { "type": "string", "enum": ["Male", "Female", "Other"] },
+        "referringDoctorId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "referringDoctorName": { "type": "string", "maxLength": 100 },
+        "organizationId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "organizationName": { "type": "string", "maxLength": 120 },
+        "consultationId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]*$" },
+        "rxNumber": { "type": "string", "maxLength": 32, "pattern": "^[A-Z0-9\\-]*$" },
+        "testCategory": { "type": "string", "maxLength": 64 },
+        "testNames": { "type": "array", "description": "Up to 25 ordered laboratory test names" },
+        "results": { "type": "array", "description": "Up to 60 structured parameter result rows" },
+        "hasCriticalValues": { "type": "boolean" },
+        "hasAbnormalValues": { "type": "boolean" },
+        "technicianId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]*$" },
+        "technicianName": { "type": "string", "maxLength": 100 },
+        "technicianRemarks": { "type": "string", "maxLength": 400 },
+        "pathologistId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]*$" },
+        "pathologistName": { "type": "string", "maxLength": 100 },
+        "pathologistQualification": { "type": "string", "maxLength": 100 },
+        "pathologistRegNumber": { "type": "string", "maxLength": 64 },
+        "pathologistSignature": { "type": "string", "maxLength": 140 },
+        "pathologistRemarks": { "type": "string", "maxLength": 400 },
+        "verifiedAt": { "type": "string", "maxLength": 40 },
+        "publishedAt": { "type": "string", "maxLength": 40 },
+        "status": { "type": "string", "enum": ["draft", "pending_verification", "verified", "published", "rejected"] },
+        "version": { "type": "number" },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "reportNumber", "orderId", "orderNumber", "sampleId", "sampleCode",
+        "patientId", "patientUhid", "patientName", "patientAge", "patientGender",
+        "referringDoctorId", "referringDoctorName", "organizationId", "organizationName",
+        "consultationId", "rxNumber", "testCategory", "testNames", "results",
+        "hasCriticalValues", "hasAbnormalValues", "technicianId", "technicianName",
+        "technicianRemarks", "pathologistId", "pathologistName", "pathologistQualification",
+        "pathologistRegNumber", "pathologistSignature", "pathologistRemarks",
+        "verifiedAt", "publishedAt", "status", "version", "createdBy", "createdAt", "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Administrator registry."
+    },
+    "/staffRoles/{userId}": {
+      "schema": { "$ref": "#/entities/StaffRole" },
+      "description": "Non-PII staff and patient portal role and operational status registry."
+    },
+    "/staffPrivate/{userId}": {
+      "schema": { "$ref": "#/entities/StaffPrivate" },
+      "description": "Isolated staff PII (email, mobile, license)."
+    },
+    "/organizations/{orgId}": {
+      "schema": { "$ref": "#/entities/Organization" },
+      "description": "Multi-organisation clinics, pathology labs, imaging centres, physiotherapy centres, and pharmacies."
+    },
+    "/customRoles/{roleId}": {
+      "schema": { "$ref": "#/entities/CustomRole" },
+      "description": "Admin-defined custom roles with granular module and action permissions."
+    },
+    "/clinicSettings/{settingId}": {
+      "schema": { "$ref": "#/entities/ClinicSettings" },
+      "description": "Clinic and communication configuration."
+    },
+    "/patients/{patientId}": {
+      "schema": { "$ref": "#/entities/Patient" },
+      "description": "Patient demographic records, clinical profile extensions, and portal credentials."
+    },
+    "/prescriptions/{prescriptionId}": {
+      "schema": { "$ref": "#/entities/Prescription" },
+      "description": "Restricted clinical prescriptions."
+    },
+    "/prescriptionDispatches/{dispatchId}": {
+      "schema": { "$ref": "#/entities/PrescriptionDispatch" },
+      "description": "Operational prescription dispatch tracking without clinical data."
+    },
+    "/masterMedicines/{itemId}": {
+      "schema": { "$ref": "#/entities/MasterMedicine" },
+      "description": "Medicine formulary master catalog."
+    },
+    "/masterLabTests/{itemId}": {
+      "schema": { "$ref": "#/entities/MasterLabTest" },
+      "description": "Laboratory test master catalog with parameters, reference ranges, and critical thresholds."
+    },
+    "/masterImaging/{itemId}": {
+      "schema": { "$ref": "#/entities/MasterImaging" },
+      "description": "Imaging investigation master catalog with contrast protocols and prep instructions."
+    },
+    "/masterProcedures/{itemId}": {
+      "schema": { "$ref": "#/entities/MasterProcedure" },
+      "description": "Clinical procedure master catalog."
+    },
+    "/investigationOrders/{orderId}": {
+      "schema": { "$ref": "#/entities/InvestigationOrder" },
+      "description": "Multi-investigation laboratory and imaging orders with 13-state lifecycle tracking."
+    },
+    "/auditLogs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLog" },
+      "description": "Immutable audit log entries."
+    },
+    "/documentTemplates/{templateId}": {
+      "schema": { "$ref": "#/entities/DocumentTemplate" },
+      "description": "Admin-managed print and PDF formats for prescriptions and bills."
+    },
+    "/bills/{billId}": {
+      "schema": { "$ref": "#/entities/Bill" },
+      "description": "Operational patient billing and invoice records."
+    },
+    "/itemPrices/{priceKey}": {
+      "schema": { "$ref": "#/entities/ItemPrice" },
+      "description": "Saved unit prices for medicines, lab tests, imaging, procedures, and services."
+    },
+    "/appointments/{appointmentId}": {
+      "schema": { "$ref": "#/entities/Appointment" },
+      "description": "Clinic appointment schedule and consultation queue."
+    },
+    "/scheduleBlocks/{blockId}": {
+      "schema": { "$ref": "#/entities/ScheduleBlock" },
+      "description": "Doctor leaves and clinic holidays blocking standard bookings."
+    },
+    "/labSamples/{sampleId}": {
+      "schema": { "$ref": "#/entities/LabSample" },
+      "description": "Laboratory specimen collection, barcode/QR custody chain, QC acceptance, and recollection tracking."
+    },
+    "/labReports/{reportId}": {
+      "schema": { "$ref": "#/entities/LabReport" },
+      "description": "Laboratory parameter result reports with draft/verification gating and pathologist sign-off."
+    }
+  }
+}

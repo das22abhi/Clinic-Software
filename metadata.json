@@ -1,0 +1,6 @@
+{
+  "name": "Clinic Script Studio",
+  "description": "Role-based clinical dashboard, patient management, prescription workflow, and reporting platform for Clinic Script Studio.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
